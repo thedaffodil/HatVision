@@ -1,0 +1,498 @@
+# =============================================================================
+# ARABIC CALLIGRAPHY EXTRACTOR - CONFIGURATION FILE
+# =============================================================================
+#
+# This YAML configuration file controls all settings for the Arabic Calligraphy
+# Text Extractor application. It defines API providers, processing options,
+# output formatting, prompts, and logging preferences.
+#
+# File Structure:
+#   - api: AI provider settings (Anthropic Claude and Google Gemini)
+#   - processing: Image processing configuration
+#   - output: Excel report generation settings
+#   - prompts: System prompts for AI analysis (KEPT IN TURKISH)
+#   - logging: Application logging configuration
+#
+# IMPORTANT NOTE:
+#   The system prompt in the 'prompts' section is intentionally kept in TURKISH
+#   to ensure the AI generates proper Turkish output for the analysis results.
+#   Do NOT translate the system_prompt to English.
+#
+# =============================================================================
+
+
+# =============================================================================
+# API CONFIGURATION
+# =============================================================================
+# Settings for AI API providers (Anthropic Claude, Google Gemini, Vertex AI, and Custom).
+# The application supports multi-provider architecture, allowing users to
+# choose between Claude, Gemini (AI Studio), Vertex AI, Ollama, and Custom APIs.
+# =============================================================================
+
+api:
+  # ---------------------------------------------------------------------------
+  # Provider Selection
+  # ---------------------------------------------------------------------------
+  # Choose the default AI provider for image analysis.
+  # Options:
+  #   - "anthropic": Claude models (requires ANTHROPIC_API_KEY)
+  #   - "google": Gemini via AI Studio (requires GOOGLE_API_KEY)
+  #   - "vertex": Gemini via Vertex AI (requires GCP project & auth)
+  #   - "ollama": Local models via Ollama (requires running Ollama server)
+  #   - "custom": Self-hosted VL models (requires CUSTOM_API_URL & CUSTOM_API_TOKEN)
+  # This can be overridden at runtime via --provider argument.
+  # ---------------------------------------------------------------------------
+  default_provider: "anthropic"
+
+  # ---------------------------------------------------------------------------
+  # Claude Model Options (Anthropic)
+  # ---------------------------------------------------------------------------
+  # Available Claude models for Arabic calligraphy analysis:
+  #
+  # - claude-opus-4-20250514:
+  #   Most powerful model, highest quality analysis results.
+  #   Best for complex calligraphy with intricate details.
+  #   Higher cost per request.
+  #
+  # - claude-sonnet-4-20250514 (RECOMMENDED):
+  #   Balanced performance and cost. Good for most use cases.
+  #   Excellent Arabic text recognition with reasonable latency.
+  #
+  # - claude-sonnet-4-5-20250929:
+  #   Latest Sonnet version with improved capabilities.
+  #   Good balance of speed and accuracy.
+  #
+  # - claude-haiku-4-5-20251001:
+  #   Fastest and most economical option.
+  #   Best for high-volume processing with simpler calligraphy.
+  # ---------------------------------------------------------------------------
+  default_claude_model: "claude-sonnet-4-20250514"
+
+  # ---------------------------------------------------------------------------
+  # Gemini Model Options (Google)
+  # ---------------------------------------------------------------------------
+  # Available Gemini models for Arabic calligraphy analysis:
+  #
+  # - gemini-3-pro-preview:
+  #   Latest and most powerful Gemini model.
+  #   State-of-the-art vision capabilities.
+  #
+  # - gemini-2.5-pro:
+  #   Powerful and stable production model.
+  #   Excellent Arabic text recognition.
+  #
+  # - gemini-2.0-flash-exp:
+  #   Fast experimental model for quick processing.
+  #   Good for testing and development.
+  #
+  # - gemini-1.5-pro:
+  #   Balanced performance, widely tested.
+  #   Reliable for production workloads.
+  #
+  # - gemini-1.5-flash:
+  #   Fast and economical option.
+  #   Suitable for high-volume processing.
+  #
+  # - gemini-1.0-pro-vision:
+  #   Legacy vision model.
+  #   Use only if newer models are unavailable.
+  # ---------------------------------------------------------------------------
+  default_gemini_model: "gemini-3-pro-preview"
+
+  # ---------------------------------------------------------------------------
+  # Vertex AI Configuration (Google Cloud)
+  # ---------------------------------------------------------------------------
+  # Vertex AI provides enterprise-grade access to Gemini models with:
+  #   - Higher quotas and rate limits
+  #   - Enterprise SLA and support
+  #   - Better availability for new models
+  #
+  # Requirements:
+  #   1. GCP Project with Vertex AI API enabled
+  #   2. Authentication via one of:
+  #      - gcloud auth application-default login
+  #      - GOOGLE_APPLICATION_CREDENTIALS environment variable
+  #      - Service account key file
+  #
+  # Available Vertex AI models:
+  #   - gemini-2.5-pro-preview-06-05: Latest preview
+  #   - gemini-2.5-pro: Stable 2.5 version
+  #   - gemini-1.5-pro-002: Production stable
+  #   - gemini-1.5-pro: Balanced performance
+  #   - gemini-1.5-flash-002: Fast option
+  #   - gemini-1.5-flash: Fast and economical
+  # ---------------------------------------------------------------------------
+
+  # Default Vertex AI model
+  default_vertex_model: "gemini-2.5-pro"
+
+  # GCP region for Vertex AI
+  # Common options: us-central1, europe-west1, asia-northeast1
+  vertex_location: "us-central1"
+
+  # ---------------------------------------------------------------------------
+  # Ollama Configuration (Local LLMs)
+  # ---------------------------------------------------------------------------
+  # Ollama allows running vision-language models locally without API costs.
+  # Perfect for offline use, privacy, and development.
+  #
+  # Requirements:
+  #   1. Install Ollama: https://ollama.ai
+  #   2. Pull a vision model: ollama pull llava:13b
+  #   3. Run Ollama server: ollama serve
+  #
+  # Available vision-capable models:
+  #   - llava:7b, llava:13b, llava:34b (recommended)
+  #   - llava-llama3:8b
+  #   - llama3.2-vision:11b, llama3.2-vision:90b
+  #   - bakllava:7b
+  #   - minicpm-v:8b (efficient)
+  #   - moondream:1.8b (lightweight)
+  #
+  # Note: Larger models give better results but require more VRAM.
+  # llava:13b is a good balance of quality and resource usage.
+  # ---------------------------------------------------------------------------
+
+  # Default Ollama model
+  default_ollama_model: "llava:13b"
+
+  # Ollama API base URL
+  ollama_base_url: "http://localhost:11434"
+
+  # ---------------------------------------------------------------------------
+  # Custom API Configuration (Self-hosted VL models)
+  # ---------------------------------------------------------------------------
+  # Custom API allows using self-hosted vision-language models that expose
+  # an OpenAI-compatible chat completions API endpoint.
+  #
+  # Features:
+  #   - OpenAI-compatible API format (chat/completions)
+  #   - Bearer token authentication
+  #   - Base64 encoded image support
+  #   - Configurable endpoint URL
+  #
+  # Requirements:
+  #   1. Set CUSTOM_API_URL in .env file or use --custom-api-url parameter
+  #   2. Set CUSTOM_API_TOKEN in .env file or use --custom-api-token parameter
+  #
+  # The endpoint should accept requests in OpenAI chat completions format
+  # with image support via base64 encoded image_url.
+  # ---------------------------------------------------------------------------
+
+  # Default model name for custom API (optional)
+  default_custom_model: "default"
+
+  # ---------------------------------------------------------------------------
+  # API Request Settings
+  # ---------------------------------------------------------------------------
+
+  # Maximum number of tokens in the AI response.
+  # Higher values allow for more detailed analysis but increase cost.
+  # Recommended: 4000 for comprehensive calligraphy analysis.
+  max_tokens: 4000
+
+  # Temperature controls randomness in AI responses.
+  # Lower values (0.0-0.3): More consistent, focused responses.
+  # Higher values (0.7-1.0): More creative, varied responses.
+  # For calligraphy analysis, low temperature ensures consistent results.
+  temperature: 0.3
+
+  # Request timeout in seconds.
+  # Complex images may take longer to analyze.
+  # 300 seconds (5 minutes) provides ample time for detailed analysis.
+  timeout: 300
+
+  # Maximum number of retry attempts for failed API requests.
+  # Retries help handle temporary network issues or rate limits.
+  max_retries: 3
+
+  # Delay between retry attempts in seconds.
+  # Provides time for temporary issues to resolve.
+  # Also helps respect API rate limits.
+  retry_delay: 2
+
+  # ---------------------------------------------------------------------------
+  # System Prompt Language
+  # ---------------------------------------------------------------------------
+  # Language for the AI system prompt.
+  # Options:
+  #   - "en" (English): Default and recommended. Better AI performance.
+  #   - "tr" (Turkish): Legacy option for users who prefer Turkish prompts.
+  #
+  # IMPORTANT: Both options generate correct Turkish output fields!
+  # The Turkish fields (turkish_translation, surah_name_turkish, etc.)
+  # will be properly generated regardless of prompt language setting.
+  #
+  # Can be overridden at runtime via --prompt-language parameter.
+  # ---------------------------------------------------------------------------
+  prompt_language: "en"
+
+
+# =============================================================================
+# IMAGE PROCESSING CONFIGURATION
+# =============================================================================
+# Settings for handling and processing image files before API submission.
+# These settings ensure images are properly formatted for optimal analysis.
+# =============================================================================
+
+processing:
+  # ---------------------------------------------------------------------------
+  # Batch Processing
+  # ---------------------------------------------------------------------------
+  # Number of images to process in each batch.
+  # Higher values increase throughput but require more memory.
+  # Lower values provide more granular progress updates.
+  # Recommended: 5-10 for most systems.
+  # ---------------------------------------------------------------------------
+  batch_size: 5
+
+  # ---------------------------------------------------------------------------
+  # Supported Image Formats
+  # ---------------------------------------------------------------------------
+  # List of file extensions that will be processed.
+  # All common image formats are supported.
+  # Files with other extensions will be skipped.
+  # ---------------------------------------------------------------------------
+  supported_formats:
+    - .jpg      # JPEG - Most common format for photos
+    - .jpeg     # JPEG alternate extension
+    - .png      # PNG - Good for images with text
+    - .webp     # WebP - Modern efficient format
+    - .gif      # GIF - Static images only (first frame)
+    - .bmp      # Bitmap - Uncompressed format
+    - .tiff     # TIFF - High quality, large files
+
+  # ---------------------------------------------------------------------------
+  # File Size Limits
+  # ---------------------------------------------------------------------------
+  # Maximum file size in megabytes.
+  # Files larger than this limit will be skipped.
+  # Large files may cause memory issues or API timeouts.
+  # Recommended: 10MB for most use cases.
+  # ---------------------------------------------------------------------------
+  max_image_size_mb: 10
+
+  # ---------------------------------------------------------------------------
+  # Image Resizing
+  # ---------------------------------------------------------------------------
+  # Whether to automatically resize images that exceed max_dimension.
+  # Resizing reduces memory usage and API processing time.
+  # Aspect ratio is preserved during resizing.
+  # ---------------------------------------------------------------------------
+  resize_large_images: true
+
+  # Maximum width or height in pixels for resized images.
+  # Images exceeding this dimension will be scaled down.
+  # 2048 pixels provides good detail while staying within API limits.
+  # Most AI vision APIs have similar internal limits.
+  max_dimension: 2048
+
+  # ---------------------------------------------------------------------------
+  # Image-Level Retry Settings
+  # ---------------------------------------------------------------------------
+  # These settings control retry behavior for individual failed images.
+  # When an image fails to process, the system will retry with the same
+  # provider using exponential backoff delays.
+  # ---------------------------------------------------------------------------
+
+  # Maximum number of retry attempts for failed images.
+  # Set to 0 to disable image-level retries.
+  # Recommended: 3 for most use cases.
+  image_retries: 3
+
+  # Base delay in seconds for exponential backoff.
+  # Actual delays: base_delay * 2^attempt (e.g., 2s, 4s, 8s for base_delay=2)
+  # Higher values give more time for temporary issues to resolve.
+  retry_base_delay: 2.0
+
+  # ---------------------------------------------------------------------------
+  # Parallel Processing Settings
+  # ---------------------------------------------------------------------------
+  # Enable parallel processing to significantly speed up batch operations.
+  # Images are processed concurrently using multiple threads.
+  # ---------------------------------------------------------------------------
+
+  # Enable parallel processing by default.
+  # Set to true for faster processing, false for sequential processing.
+  # Can be overridden at runtime via --parallel flag.
+  parallel_enabled: false
+
+  # Number of parallel worker threads.
+  # Higher values = faster processing but more API load.
+  # Recommended: 2-4 for most API rate limits.
+  # Set based on your API rate limits and system resources.
+  parallel_workers: 4
+
+
+# =============================================================================
+# OUTPUT CONFIGURATION
+# =============================================================================
+# Settings for the Excel report generated after analysis.
+# The output file contains all analysis results in a structured format.
+# =============================================================================
+
+output:
+  # ---------------------------------------------------------------------------
+  # Excel Filename Template
+  # ---------------------------------------------------------------------------
+  # Template for the output Excel filename.
+  # {model} is replaced with the AI model name (e.g., claude-sonnet-4)
+  # {timestamp} is replaced with the current date/time (YYYYMMDD_HHMMSS).
+  # Example output: "arabic_calligraphy_analysis_claude-sonnet-4_20241225_143052.xlsx"
+  # ---------------------------------------------------------------------------
+  excel_filename: "arabic_calligraphy_analysis_{model}_{timestamp}.xlsx"
+
+  # ---------------------------------------------------------------------------
+  # Excel Sheet Name
+  # ---------------------------------------------------------------------------
+  # Name of the worksheet containing analysis results.
+  # Keep this concise and descriptive.
+  # ---------------------------------------------------------------------------
+  sheet_name: "Analysis Results"
+
+  # ---------------------------------------------------------------------------
+  # Formula Handling
+  # ---------------------------------------------------------------------------
+  # Whether to recalculate formulas when opening the Excel file.
+  # Set to true for files with calculated fields.
+  # This ensures formula results are up-to-date.
+  # ---------------------------------------------------------------------------
+  recalculate_formulas: true
+
+  # ---------------------------------------------------------------------------
+  # Excel Formatting Options
+  # ---------------------------------------------------------------------------
+
+  # Automatically adjust column widths based on content.
+  # Improves readability by fitting content to columns.
+  # Set to false if you prefer fixed column widths.
+  auto_adjust_columns: true
+
+  # Freeze the header row when scrolling.
+  # Keeps column headers visible while viewing data.
+  # Essential for large result sets.
+  freeze_header: true
+
+  # Apply auto-filters to the header row.
+  # Enables sorting and filtering in Excel.
+  # Useful for analyzing specific subsets of results.
+  apply_filters: true
+
+
+# =============================================================================
+# PROMPTS CONFIGURATION
+# =============================================================================
+# System prompts for the AI analysis.
+#
+# The application now supports both English and Turkish system prompts.
+# Use the 'prompt_language' setting in the API section to choose:
+#   - "en" (English): Default and recommended for better AI performance
+#   - "tr" (Turkish): Legacy option for users who prefer Turkish prompts
+#
+# IMPORTANT: Both prompt languages generate correct Turkish output fields!
+# The Turkish fields (turkish_translation, surah_name_turkish, etc.)
+# will be properly generated regardless of prompt language setting.
+#
+# Turkish output fields preserved in both modes:
+#   - turkish_translation (Column 4)
+#   - surah_name_turkish (Column 11)
+#   - reasoning_turkish (Column 18)
+#   - technical_notes_turkish (Column 20)
+# =============================================================================
+
+prompts:
+  # ---------------------------------------------------------------------------
+  # System Prompt Configuration
+  # ---------------------------------------------------------------------------
+  # The system prompt is now built into the API client code with full
+  # support for both English and Turkish languages.
+  #
+  # To select prompt language, use:
+  #   - api.prompt_language setting above
+  #   - OR --prompt-language command line argument
+  #
+  # Example usage:
+  #   python src/main.py --prompt-language en   # English prompt (default)
+  #   python src/main.py --prompt-language tr   # Turkish prompt (legacy)
+  #
+  # NOTE: The prompts below are for reference only.
+  # Actual prompts are defined in claude_api_client.py and gemini_api_client.py
+  # ---------------------------------------------------------------------------
+
+  # Reference: Turkish system prompt (used when prompt_language: "tr")
+  turkish_prompt_reference: |
+    Sen Arapça hat sanatı ve İslami kaligrafi konusunda uzman bir analistin.
+    Görevlerinin:
+    1. Görseldeki Arapça metni tam ve doğru şekilde çıkarmak
+    2. Metni Türkçe'ye çevirmek
+    3. Metnin Kuran'dan bir ayet olup olmadığını tespit etmek
+    4. Eğer ayetse, sure ve ayet bilgilerini vermek
+    5. Detaylı ve mantıklı gerekçeler sunmak
+    Yanıtlarını her zaman JSON formatında ver.
+
+  # Reference: English system prompt (used when prompt_language: "en")
+  english_prompt_reference: |
+    You are an EXPERT analyst in Arabic calligraphy art and Islamic calligraphy.
+    Your tasks:
+    1. Extract the Arabic text from the image COMPLETELY and ACCURATELY
+    2. Translate the text to Turkish AND English
+    3. Determine if the text is a Quran verse
+    4. If it is a verse, provide surah and verse information
+    5. Provide detailed and logical reasoning
+    Always respond in JSON format.
+
+
+# =============================================================================
+# LOGGING CONFIGURATION
+# =============================================================================
+# Settings for application logging.
+# Logs help track processing progress and diagnose issues.
+# =============================================================================
+
+logging:
+  # ---------------------------------------------------------------------------
+  # Log Level
+  # ---------------------------------------------------------------------------
+  # Minimum severity level for log messages to be recorded.
+  #
+  # Available levels (from most to least verbose):
+  #   - DEBUG: Detailed diagnostic information (development only)
+  #   - INFO: General operational messages (recommended for production)
+  #   - WARNING: Potential issues that don't stop execution
+  #   - ERROR: Serious problems that affect functionality
+  #   - CRITICAL: Severe errors that may crash the application
+  #
+  # Recommended: INFO for normal use, DEBUG for troubleshooting.
+  # ---------------------------------------------------------------------------
+  level: "INFO"
+
+  # ---------------------------------------------------------------------------
+  # Log File Path
+  # ---------------------------------------------------------------------------
+  # Path to the log file.
+  # Directory will be created automatically if it doesn't exist.
+  # Log files are useful for post-mortem analysis and debugging.
+  # Set to null or empty to disable file logging.
+  # ---------------------------------------------------------------------------
+  file: "logs/calligraphy_extractor.log"
+
+  # ---------------------------------------------------------------------------
+  # Console Log Format
+  # ---------------------------------------------------------------------------
+  # Format string for log messages.
+  # Uses Python's logging format specifiers:
+  #   %(asctime)s   - Timestamp
+  #   %(name)s      - Logger name
+  #   %(levelname)s - Log level (DEBUG, INFO, etc.)
+  #   %(message)s   - The log message
+  # ---------------------------------------------------------------------------
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+  # ---------------------------------------------------------------------------
+  # Colored Console Output
+  # ---------------------------------------------------------------------------
+  # Whether to use colors in console log output.
+  # Colors improve readability by highlighting log levels.
+  # Set to false if your terminal doesn't support colors.
+  # ---------------------------------------------------------------------------
+  colored_output: true
